@@ -258,6 +258,55 @@ function tambahReservasi(): void {
     console.log("[SUKSES] Data reservasi berhasil disimpan!\n");
 }
 
+function lihatDaftarReservasi(): void {
+    console.log("\n==================================================");
+    console.log("           DAFTAR RESERVASI - " + NAMA_BIOSKOP + "          ");
+    console.log("==================================================");
+
+    if (daftarReservasi.length === 0) {
+        console.log("Belum ada data reservasi yang tersimpan.\n");
+        return;
+    }
+
+    for (let i: number = 0; i < daftarReservasi.length; i++) {
+        let item = daftarReservasi[i];
+        if (item) {
+            console.log((i + 1) + ". [" + item.id + "] " + item.namaPemesan + " - " + item.judulFilm + " (" + item.jumlahTiket + " Tiket)");
+        }
+    }
+
+    console.log("--------------------------------------------------");
+    let cariId: string = readlineSync.question("Masukkan ID Tiket untuk lihat detail (Contoh: T1H-101) / Enter untuk kembali : ").toUpperCase().trim();
+
+    if (cariId === "") {
+        console.log("");
+        return;
+    }
+
+    let detailData = daftarReservasi.find((item) => item.id === cariId);
+
+    if (detailData) {
+        console.log("\n==================================================");
+        console.log("             DETAIL DATA RESERVASI                ");
+        console.log("==================================================");
+        console.log("ID Reservasi       : " + detailData.id);
+        console.log("Nama Pemesan       : " + detailData.namaPemesan);
+        console.log("Status Member      : " + (detailData.isMember ? "Member VIP" : "Non-Member"));
+        console.log("Judul Film         : " + detailData.judulFilm);
+        console.log("Jenis Studio       : " + detailData.namaStudio);
+        console.log("Hari Tayang        : " + detailData.namaHari);
+        console.log("Jumlah Tiket       : " + detailData.jumlahTiket + " Tiket");
+        console.log("--------------------------------------------------");
+        console.log("Subtotal + Admin   : Rp " + detailData.subTotal.toLocaleString("id-ID"));
+        console.log("Diskon (" + (detailData.diskonPersen * 100) + "%)       : -Rp " + detailData.jumlahDiskon.toLocaleString("id-ID"));
+        console.log("==================================================");
+        console.log("TOTAL PEMBAYARAN   : Rp " + detailData.totalBayar.toLocaleString("id-ID"));
+        console.log("==================================================\n");
+    } else {
+        console.log("\n[INVALID] Data dengan ID '" + cariId + "' tidak ditemukan!\n");
+    }
+}
+
 let berjalan: boolean = true;
 
 while (berjalan) {
@@ -280,6 +329,9 @@ while (berjalan) {
             readlineSync.question("Tekan Enter untuk kembali ke menu utama...", { hideEchoBack: true, mask: "" });
             break;
         case "2":
+            lihatDaftarReservasi();
+            readlineSync.question("Tekan Enter untuk kembali ke menu utama...", { hideEchoBack: true, mask: "" });
+            break;
         case "3":
         case "4":
             console.log("\nakan hadir di progress selanjutnya");
