@@ -257,8 +257,316 @@ function tambahReservasi(): void {
     console.log("==================================================");
     console.log("[SUKSES] Data reservasi berhasil disimpan!\n");
 }
+// ==================================================================
+// BAGIAN 1: FUNGSI BANTU UNTUK UPDATE DAN DELETE
+// ==================================================================
 
-let berjalan: boolean = true;
+// Struktur hasil perhitungan harga, dipakai oleh fitur Update
+interface HasilHitung {
+    subTotal: number;
+    diskonPersen: number;
+    jumlahDiskon: number;
+    totalBayar: number;
+}
+
+// Mengecek apakah hari termasuk akhir pekan (Sabtu atau Minggu)
+function adalahAkhirPekan(namaHari: string): boolean {
+    return namaHari === "Sabtu" || namaHari === "Minggu";
+}
+
+// Mencari posisi (index) reservasi di array berdasarkan id, mengembalikan -1 jika tidak ada
+function cariIndexById(id: string): number {
+    return daftarReservasi.findIndex((item) => item.id.toLowerCase() === id.toLowerCase());
+}
+
+// Mengubah nomor pilihan film menjadi judul film (kosong jika nomor tidak dikenal)
+function ambilFilm(pilihan: number): string {
+    let judul: string = "";
+
+    switch (pilihan) {
+        case 1:
+            judul = "Avengers: Doomsday (Action)";
+            break;
+        case 2:
+            judul = "Laut Bercerita (Drama)";
+            break;
+        case 3:
+            judul = "3726 Mdpl (Romance)";
+            break;
+        default:
+            judul = "";
+            break;
+    }
+
+    return judul;
+}
+
+// Mengubah nomor pilihan studio menjadi nama studio dan biaya tambahannya
+function ambilStudio(pilihan: number): { nama: string; tambahan: number } {
+    let nama: string = "";
+    let tambahan: number = 0;
+
+    switch (pilihan) {
+        case 1:
+            nama = "Studio Reguler";
+            tambahan = 0;
+            break;
+        case 2:
+            nama = "Studio Premiere";
+            tambahan = 15000;
+            break;
+        case 3:
+            nama = "Studio IMAX";
+            tambahan = 25000;
+            break;
+        default:
+            nama = "";
+            tambahan = 0;
+            break;
+    }
+
+    return { nama: nama, tambahan: tambahan };
+}
+
+// Mengubah nomor pilihan hari menjadi nama hari dan harga tiket dasarnya
+function ambilHari(pilihan: number): { nama: string; harga: number } {
+    let nama: string = "";
+    let harga: number = 0;
+
+    switch (pilihan) {
+        case 1:
+            nama = "Senin";
+            harga = 25000;
+            break;
+        case 2:
+            nama = "Selasa";
+            harga = 25000;
+            break;
+        case 3:
+            nama = "Rabu";
+            harga = 25000;
+            break;
+        case 4:
+            nama = "Kamis";
+            harga = 25000;
+            break;
+        case 5:
+            nama = "Jumat";
+            harga = 30000;
+            break;
+        case 6:
+            nama = "Sabtu";
+            harga = 35000;
+            break;
+        case 7:
+            nama = "Minggu";
+            harga = 35000;
+            break;
+        default:
+            nama = "";
+            harga = 0;
+            break;
+    }
+
+    return { nama: nama, harga: harga };
+}
+
+// Mencari biaya tambahan studio dari nama studio yang tersimpan di data
+function cariTambahanStudio(namaStudio: string): number {
+    // Telusuri semua pilihan studio (1 sampai 3) sampai namanya cocok
+    for (let i = 1; i <= 3; i++) {
+        const studio = ambilStudio(i);
+        if (studio.nama === namaStudio) {
+            return studio.tambahan;
+        }
+    }
+    return 0;
+}
+
+// Mencari harga tiket dasar dari nama hari yang tersimpan di data
+function cariHargaHari(namaHari: string): number {
+    // Telusuri semua pilihan hari (1 sampai 7) sampai namanya cocok
+    for (let i = 1; i <= 7; i++) {
+        const hari = ambilHari(i);
+        if (hari.nama === namaHari) {
+            return hari.harga;
+        }
+    }
+    return 0;
+}
+
+// Menghitung subtotal, diskon, dan total bayar (aturan sama persis dengan fitur Tambah)
+function hitungHarga(hargaHari: number, tambahanStudio: number, jumlahTiket: number, isMember: boolean, isWeekend: boolean): HasilHitung {
+    // Subtotal = (harga hari + tambahan studio) x jumlah tiket + biaya admin
+    let subTotal: number = hargaHari + tambahanStudio;
+    subTotal *= jumlahTiket;
+    subTotal += BIAYA_ADMINISTRASI;
+
+    let diskonPersen: number = 0;
+
+    if (isMember) {
+        // Member: diskon 25% hanya jika beli >= 3 tiket dan bukan akhir pekan, selain itu 5%
+        if (jumlahTiket >= 3) {
+            if (!isWeekend) {
+                diskonPersen = 0.25;
+            } else {
+                diskonPersen = 0.05;
+            }
+        } else {
+            diskonPersen = 0.05;
+        }
+    } else {
+        // Non-member: diskon 2% jika beli >= 5 tiket atau akhir pekan, selain itu 0%
+        if (jumlahTiket >= 5 || isWeekend) {
+            diskonPersen = 0.02;
+        } else {
+            diskonPersen = 0.0;
+        }
+    }
+
+    const jumlahDiskon: number = subTotal * diskonPersen;
+    let totalBayar: number = subTotal;
+    totalBayar -= jumlahDiskon;
+
+    return {
+        subTotal: subTotal,
+        diskonPersen: diskonPersen,
+        jumlahDiskon: jumlahDiskon,
+        totalBayar: totalBayar
+    };
+}
+
+// Meminta angka bulat dalam rentang min-max; jika bolehKosong true, Enter mengembalikan -1 (artinya dilewati)
+function inputAngkaRentang(label: string, min: number, max: number, bolehKosong: boolean): number {
+    while (true) {
+        const masukan: string = readlineSync.question(label).trim();
+
+        // Enter kosong dianggap "lewati" jika diizinkan
+        if (masukan === "" && bolehKosong) {
+            return -1;
+        }
+
+        const angka: number = Number(masukan);
+        if (masukan !== "" && Number.isInteger(angka) && angka >= min && angka <= max) {
+            return angka;
+        }
+
+        console.log("[INVALID] Masukkan angka bulat " + min + " sampai " + max + (bolehKosong ? " (atau Enter untuk melewati)" : "") + ".\n");
+    }
+}
+
+// Meminta konfirmasi Y/N, mengembalikan true jika Y dan false jika N
+function konfirmasiYN(pertanyaan: string): boolean {
+    while (true) {
+        const jawab: string = readlineSync.question(pertanyaan + " (Y/N) : ").toLowerCase().trim();
+
+        if (jawab === "y") {
+            return true;
+        }
+        if (jawab === "n") {
+            return false;
+        }
+
+        console.log("[INVALID] Ketik 'Y' untuk Ya atau 'N' untuk Tidak.\n");
+    }
+}
+
+// Menampilkan daftar pilihan film
+function cetakOpsiFilm(): void {
+    console.log("\nDaftar Film Tersedia:");
+    console.log("  [1] Avengers: Doomsday (Action)");
+    console.log("  [2] Laut Bercerita (Drama)");
+    console.log("  [3] 3726 Mdpl (Romance)");
+}
+
+// Menampilkan daftar pilihan studio
+function cetakOpsiStudio(): void {
+    console.log("\nPilihan Jenis Studio:");
+    console.log("  [1] Studio Reguler (+Rp 0)");
+    console.log("  [2] Studio Premiere (+Rp 15.000)");
+    console.log("  [3] Studio IMAX (+Rp 25.000)");
+}
+
+// Menampilkan daftar pilihan hari
+function cetakOpsiHari(): void {
+    console.log("\nPilihan Hari Penayangan:");
+    console.log("  [1] Senin (Rp 25.000)");
+    console.log("  [2] Selasa (Rp 25.000)");
+    console.log("  [3] Rabu (Rp 25.000)");
+    console.log("  [4] Kamis (Rp 25.000)");
+    console.log("  [5] Jumat (Rp 30.000)");
+    console.log("  [6] Sabtu (Rp 35.000)");
+    console.log("  [7] Minggu (Rp 35.000)");
+}
+
+
+let berjalan: boolean = true;          // saklar: selama true, menu terus muncul
+
+function lihatReservasi(): void {
+    console.log("\n==================================================");
+    console.log("           DAFTAR RESERVASI TIKET BIOSKOP          ");
+    console.log("==================================================");
+
+    if (daftarReservasi.length === 0) {
+        console.log("Belum ada data reservasi.");
+    } else {
+        daftarReservasi.forEach((item: Reservasi) => {
+            console.log(item.id + " | " + item.namaPemesan + " | " + item.judulFilm);
+            console.log("Studio: " + item.namaStudio + " | Hari: " + item.namaHari + " | Tiket: " + item.jumlahTiket);
+            console.log("Status: " + (item.isMember ? "Member VIP" : "Non-Member") + " | Total: Rp " + item.totalBayar.toLocaleString("id-ID"));
+            console.log("--------------------------------------------------");
+        });
+    }
+}
+
+function ubahReservasi(): void {
+    console.log("\n==================================================");
+    console.log("               UBAH DATA RESERVASI                 ");
+    console.log("==================================================");
+
+    let id: string = readlineSync.question("Masukkan ID Reservasi: ").trim();
+    let index: number = daftarReservasi.findIndex((item) => item.id === id);
+
+    if (index === -1) {
+        console.log("[INVALID] ID reservasi tidak ditemukan.");
+        return;
+    }
+
+    let namaBaru: string = readlineSync.question("Nama Pemesan Baru: ").trim();
+    let mengandungAngka: boolean = /\d/.test(namaBaru);
+
+    if (namaBaru === "" || mengandungAngka) {
+        console.log("[INVALID] Nama pemesan tidak boleh kosong atau mengandung angka.");
+        return;
+    }
+
+    const reservasi = daftarReservasi[index];
+
+    if (!reservasi) {
+        console.log("[INVALID] ID reservasi tidak ditemukan.");
+        return;
+    }
+
+    reservasi.namaPemesan = namaBaru;
+    console.log("[SUKSES] Data reservasi berhasil diubah!");
+}
+
+function hapusReservasi(): void {
+    console.log("\n==================================================");
+    console.log("               HAPUS DATA RESERVASI                ");
+    console.log("==================================================");
+
+    let id: string = readlineSync.question("Masukkan ID Reservasi: ").trim();
+    let index: number = daftarReservasi.findIndex((item) => item.id === id);
+
+    if (index === -1) {
+        console.log("[INVALID] ID reservasi tidak ditemukan.");
+        return;
+    }
+
+    daftarReservasi.splice(index, 1);
+    console.log("[SUKSES] Data reservasi berhasil dihapus!");
+}
 
 while (berjalan) {
     console.clear();
@@ -277,21 +585,25 @@ while (berjalan) {
     switch (pilihanMenu) {
         case "1":
             tambahReservasi();
-            readlineSync.question("Tekan Enter untuk kembali ke menu utama...", { hideEchoBack: true, mask: "" });
             break;
         case "2":
+            lihatReservasi();
+            break;
         case "3":
+            ubahReservasi();
+            break;
         case "4":
-            console.log("\nakan hadir di progress selanjutnya");
-            readlineSync.question("\nTekan Enter untuk kembali ke menu utama...", { hideEchoBack: true, mask: "" });
+            hapusReservasi();
             break;
         case "5":
             berjalan = false;
-            console.log("\nTerima kasih telah menggunakan layanan " + NAMA_BIOSKOP + "!");
             break;
         default:
-            console.log("\n[INVALID] Pilihan tidak sesuai! Masukkan angka 1 sampai 5.");
-            readlineSync.question("\nTekan Enter untuk mengulang...", { hideEchoBack: true, mask: "" });
+            console.log("[INVALID] Pilihan menu tidak valid!");
             break;
+    }
+
+    if (berjalan) {
+        readlineSync.question("\nTekan Enter untuk kembali ke menu...");
     }
 }
