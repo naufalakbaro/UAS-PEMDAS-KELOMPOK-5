@@ -258,7 +258,7 @@ function tambahReservasi(): void {
     console.log("[SUKSES] Data reservasi berhasil disimpan!\n");
 }
 // ==================================================================
-// BAGIAN 1: FUNGSI BANTU UNTUK UPDATE DAN DELETE
+// FUNGSI BANTU UNTUK UPDATE DAN DELETE
 // ==================================================================
 
 // Struktur hasil perhitungan harga, dipakai oleh fitur Update
@@ -500,6 +500,113 @@ function cetakOpsiHari(): void {
 }
 
 
+// ==================================================================
+// UPDATE (ubah data berdasarkan ID)
+// ==================================================================
+
+function ubahReservasi(): void {
+    console.log("\n==================================================");
+    console.log("              UBAH DATA RESERVASI                 ");
+    console.log("==================================================");
+
+    // Tidak ada data yang bisa diubah jika array kosong
+    if (daftarReservasi.length === 0) {
+        console.log("[INFO] Data reservasi masih kosong, tidak ada yang bisa diubah.");
+        return;
+    }
+
+    tampilkanTabel(daftarReservasi);
+    const idCari: string = readlineSync.question("Masukkan ID Reservasi yang akan diubah : ").trim();
+    const index: number = cariIndexById(idCari);
+
+    // Hentikan proses jika ID tidak ditemukan
+    if (index === -1) {
+        console.log("[GAGAL] Reservasi dengan ID '" + idCari + "' tidak ditemukan!");
+        return;
+    }
+
+    const data: Reservasi = daftarReservasi[index];
+    tampilkanDetail(data);
+    console.log("\nTekan Enter pada kolom yang TIDAK ingin diubah.\n");
+
+    // Nama pemesan: Enter = tetap, selain itu tidak boleh mengandung angka
+    let namaBaru: string = data.namaPemesan;
+    while (true) {
+        const masukan: string = readlineSync.question("Nama Pemesan [" + data.namaPemesan + "] : ").trim();
+        if (masukan === "") {
+            break;
+        }
+        if (/\d/.test(masukan)) {
+            console.log("[INVALID] Nama pemesan tidak boleh mengandung angka!\n");
+        } else {
+            namaBaru = masukan;
+            break;
+        }
+    }
+
+    // Film: Enter = tetap
+    cetakOpsiFilm();
+    const pilihanFilm: number = inputAngkaRentang("Film baru [" + data.judulFilm + "] (1-3) : ", 1, 3, true);
+    const judulBaru: string = (pilihanFilm === -1) ? data.judulFilm : ambilFilm(pilihanFilm);
+
+    // Studio: Enter = tetap (biaya tambahan dicari dari nama studio lama)
+    cetakOpsiStudio();
+    const pilihanStudio: number = inputAngkaRentang("Studio baru [" + data.namaStudio + "] (1-3) : ", 1, 3, true);
+    let studioBaru: string = data.namaStudio;
+    let tambahanStudio: number = cariTambahanStudio(data.namaStudio);
+    if (pilihanStudio !== -1) {
+        const studio = ambilStudio(pilihanStudio);
+        studioBaru = studio.nama;
+        tambahanStudio = studio.tambahan;
+    }
+
+    // Hari: Enter = tetap (harga dicari dari nama hari lama)
+    cetakOpsiHari();
+    const pilihanHari: number = inputAngkaRentang("Hari baru [" + data.namaHari + "] (1-7) : ", 1, 7, true);
+    let hariBaru: string = data.namaHari;
+    let hargaHari: number = cariHargaHari(data.namaHari);
+    if (pilihanHari !== -1) {
+        const hari = ambilHari(pilihanHari);
+        hariBaru = hari.nama;
+        hargaHari = hari.harga;
+    }
+
+    // Jumlah tiket: Enter = tetap, minimal 1 dan harus bilangan bulat
+    const tiketInput: number = inputAngkaRentang("\nJumlah Tiket baru [" + data.jumlahTiket + "] (1-999) : ", 1, 999, true);
+    const tiketBaru: number = (tiketInput === -1) ? data.jumlahTiket : tiketInput;
+
+    // Status member: Enter = tetap
+    let memberBaru: boolean = data.isMember;
+    while (true) {
+        const masukan: string = readlineSync.question("Member? [" + (data.isMember ? "y" : "t") + "] (y/t) : ").toLowerCase().trim();
+        if (masukan === "") {
+            break;
+        }
+        if (masukan === "y" || masukan === "t") {
+            memberBaru = (masukan === "y");
+            break;
+        }
+        console.log("[INVALID] Ketik 'y' untuk Ya atau 't' untuk Tidak.\n");
+    }
+
+    // Hitung ulang harga dengan data terbaru, lalu simpan ke array
+    const hasil: HasilHitung = hitungHarga(hargaHari, tambahanStudio, tiketBaru, memberBaru, adalahAkhirPekan(hariBaru));
+
+    data.namaPemesan = namaBaru;
+    data.judulFilm = judulBaru;
+    data.namaStudio = studioBaru;
+    data.namaHari = hariBaru;
+    data.jumlahTiket = tiketBaru;
+    data.isMember = memberBaru;
+    data.subTotal = hasil.subTotal;
+    data.diskonPersen = hasil.diskonPersen;
+    data.jumlahDiskon = hasil.jumlahDiskon;
+    data.totalBayar = hasil.totalBayar;
+
+    tampilkanDetail(data);
+    console.log("[SUKSES] Data reservasi berhasil diubah!\n");
+}
+
 let berjalan: boolean = true;          // saklar: selama true, menu terus muncul
 
 function lihatReservasi(): void {
@@ -517,38 +624,6 @@ function lihatReservasi(): void {
             console.log("--------------------------------------------------");
         });
     }
-}
-
-function ubahReservasi(): void {
-    console.log("\n==================================================");
-    console.log("               UBAH DATA RESERVASI                 ");
-    console.log("==================================================");
-
-    let id: string = readlineSync.question("Masukkan ID Reservasi: ").trim();
-    let index: number = daftarReservasi.findIndex((item) => item.id === id);
-
-    if (index === -1) {
-        console.log("[INVALID] ID reservasi tidak ditemukan.");
-        return;
-    }
-
-    let namaBaru: string = readlineSync.question("Nama Pemesan Baru: ").trim();
-    let mengandungAngka: boolean = /\d/.test(namaBaru);
-
-    if (namaBaru === "" || mengandungAngka) {
-        console.log("[INVALID] Nama pemesan tidak boleh kosong atau mengandung angka.");
-        return;
-    }
-
-    const reservasi = daftarReservasi[index];
-
-    if (!reservasi) {
-        console.log("[INVALID] ID reservasi tidak ditemukan.");
-        return;
-    }
-
-    reservasi.namaPemesan = namaBaru;
-    console.log("[SUKSES] Data reservasi berhasil diubah!");
 }
 
 function hapusReservasi(): void {
