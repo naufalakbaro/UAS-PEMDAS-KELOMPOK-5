@@ -607,6 +607,42 @@ function ubahReservasi(): void {
     console.log("[SUKSES] Data reservasi berhasil diubah!\n");
 }
 
+// ==================================================================
+// BAGIAN 3: DELETE (hapus data berdasarkan ID dengan konfirmasi)
+// ==================================================================
+
+function hapusReservasi(): void {
+    console.log("\n==================================================");
+    console.log("             HAPUS DATA RESERVASI                 ");
+    console.log("==================================================");
+
+    // Tidak ada data yang bisa dihapus jika array kosong
+    if (daftarReservasi.length === 0) {
+        console.log("[INFO] Data reservasi masih kosong, tidak ada yang bisa dihapus.");
+        return;
+    }
+
+    tampilkanTabel(daftarReservasi);
+    const idCari: string = readlineSync.question("Masukkan ID Reservasi yang akan dihapus : ").trim();
+    const index: number = cariIndexById(idCari);
+
+    // Hentikan proses jika ID tidak ditemukan
+    if (index === -1) {
+        console.log("[GAGAL] Reservasi dengan ID '" + idCari + "' tidak ditemukan!");
+        return;
+    }
+
+    tampilkanDetail(daftarReservasi[index]);
+
+    // Hapus dari array dengan splice hanya jika pengguna mengonfirmasi Y
+    if (konfirmasiYN("\nYakin ingin menghapus reservasi ini?")) {
+        daftarReservasi.splice(index, 1);
+        console.log("[SUKSES] Data reservasi berhasil dihapus!\n");
+    } else {
+        console.log("[BATAL] Penghapusan dibatalkan, data tetap tersimpan.\n");
+    }
+}
+
 let berjalan: boolean = true;          // saklar: selama true, menu terus muncul
 
 function lihatReservasi(): void {
