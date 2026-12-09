@@ -773,6 +773,98 @@ function lihatReservasi(): void {
             break;
     }
 }
+
+// ==================================================================
+// BLOK SEARCH
+// ==================================================================
+
+// Daftar nama studio, dipakai untuk filter pada fitur Search
+const DAFTAR_STUDIO: string[] = ["Studio Reguler", "Studio Premiere", "Studio IMAX"];
+
+// Mengembalikan data yang cocok dengan kata kunci (nama atau film)
+// dan lolos filter studio / member. Parameter filter kosong = tidak difilter.
+function filterReservasi(kataKunci: string, studio: string, statusMember: string): Reservasi[] {
+    const kunci: string = kataKunci.toLowerCase();
+
+    return daftarReservasi.filter((item) => {
+        // Cocokkan kata kunci ke nama pemesan ATAU judul film (case-insensitive)
+        const cocokKunci: boolean =
+            item.namaPemesan.toLowerCase().includes(kunci) ||
+            item.judulFilm.toLowerCase().includes(kunci);
+
+        // Filter studio: kosong berarti semua studio lolos
+        const cocokStudio: boolean = studio === "" || item.namaStudio === studio;
+
+        // Filter member: "y" hanya member, "t" hanya non-member, kosong semua lolos
+        const cocokMember: boolean =
+            statusMember === "" ||
+            (statusMember === "y" && item.isMember) ||
+            (statusMember === "t" && !item.isMember);
+
+        return cocokKunci && cocokStudio && cocokMember;
+    });
+}
+
+// Fitur Search: kata kunci + filter studio + filter member
+function cariReservasi(): void {
+    console.log("\n==================================================");
+    console.log("                 CARI RESERVASI                   ");
+    console.log("==================================================");
+
+    // Kasus tepi: tidak ada data yang bisa dicari
+    if (daftarReservasi.length === 0) {
+        console.log("[INFO] Belum ada data reservasi untuk dicari.");
+        return;
+    }
+
+    // Input kata kunci, wajib diisi
+    let kataKunci: string = "";
+    while (kataKunci === "") {
+        kataKunci = readlineSync.question("Kata kunci (nama pemesan / judul film) : ").trim();
+        if (kataKunci === "") {
+            console.log("[INVALID] Kata kunci tidak boleh kosong!\n");
+        }
+    }
+
+    // Input filter studio (opsional): Enter untuk melewati
+    console.log("\nFilter Studio (Enter = semua studio):");
+    for (let i: number = 0; i < DAFTAR_STUDIO.length; i++) {
+        console.log("  [" + (i + 1) + "] " + DAFTAR_STUDIO[i]);
+    }
+    let studioDipilih: string = "";
+    while (true) {
+        const inputStudio: string = readlineSync.question("Pilih Studio (1-3 / Enter)  : ").trim();
+        if (inputStudio === "") {
+            break;
+        }
+        const nomor: number = Number(inputStudio);
+        if (Number.isInteger(nomor) && nomor >= 1 && nomor <= DAFTAR_STUDIO.length) {
+            studioDipilih = DAFTAR_STUDIO[nomor - 1];
+            break;
+        }
+        console.log("[INVALID] Masukkan angka 1-3 atau tekan Enter.\n");
+    }
+
+    // Input filter status member (opsional)
+    let statusMember: string = "";
+    while (true) {
+        statusMember = readlineSync.question("Filter Member (y/t / Enter)  : ").toLowerCase().trim();
+        if (statusMember === "" || statusMember === "y" || statusMember === "t") {
+            break;
+        }
+        console.log("[INVALID] Ketik 'y', 't', atau tekan Enter.\n");
+    }
+
+    // Jalankan pencarian
+    const hasil: Reservasi[] = filterReservasi(kataKunci, studioDipilih, statusMember);
+
+    if (hasil.length === 0) {
+        console.log("\n[INFO] Tidak ada reservasi yang cocok dengan pencarian Anda.");
+    } else {
+        console.log("\nDitemukan " + hasil.length + " reservasi:\n");
+        tampilkanTabel(hasil);
+    }
+}
 let berjalan: boolean = true;          // saklar: selama true, menu terus muncul
 
 function lihatReservasi(): void {
@@ -818,10 +910,11 @@ while (berjalan) {
     console.log("  [2] Lihat Daftar Reservasi");
     console.log("  [3] Ubah Data Reservasi");
     console.log("  [4] Hapus Data Reservasi");
-    console.log("  [5] Keluar");
+    console.log("  [5] Cari Reservasi");
+    console.log("  [6] Keluar");
     console.log("--------------------------------------------------");
 
-    let pilihanMenu: string = readlineSync.question("Pilih Menu (1-5) : ").trim();
+    let pilihanMenu: string = readlineSync.question("Pilih Menu (1-6) : ").trim();
 
     switch (pilihanMenu) {
         case "1":
@@ -837,6 +930,9 @@ while (berjalan) {
             hapusReservasi();
             break;
         case "5":
+            cariReservasi();
+            break;
+        case "6":
             berjalan = false;
             break;
         default:
