@@ -58,6 +58,6 @@ Aplikasi berbasis terminal (console) menggunakan TypeScript untuk mencatat dan m
 
 | No | Keterangan | Gambar |
 | :-: | :--- | :--- |
-| 1 | Program Utama (6 Menu) & Buat ID Unik | ![Program Utama dan Buat ID](screenshots/program-utama-buat-id.png) |
-| 2 | Tambah Reservasi (Create) & Lihat Reservasi (Read) | ![Tambah dan Lihat Reservasi](screenshots/tambah-lihat-reservasi.png) |
-| 3 | Ubah (Update), Hapus (Delete), & Cari Reservasi (Search) | ![Update Delete Cari](screenshots/update-delete-cari.png) |
+| 1 | Program Utama (6 Menu) & Buat ID Unik | ![Program Utama dan Buat ID](screenshot/program-utama-buat-id.png) |
+| 2 | Tambah Reservasi (Create) & Lihat Reservasi (Read) | ![Tambah dan Lihat Reservasi](screenshot/tambah-lihat-reservasi.png) |
+| 3 | Ubah (Update), Hapus (Delete), & Cari Reservasi (Search) | ![Update Delete Cari](screenshot/update-delete-cari.png) |
