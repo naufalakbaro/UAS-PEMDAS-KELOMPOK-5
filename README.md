@@ -52,4 +52,12 @@ Aplikasi berbasis terminal (console) menggunakan TypeScript untuk mencatat dan m
 | :-: | :--- | :--- | :--- | :--- | :--- |
 | 1 | Javier Naufal Akbaro | 263140707111098 | [@naufalakbaro](https://github.com/naufalakbaro) | Setup repository, struktur data (`interface Reservasi` & data awal), fungsi bantu ID & perhitungan diskon, menu utama, dan fitur Create. | `src/index.ts` (`tambahReservasi()`, `buatIdUnik()`, `hitungPersenDiskon()`, `hitungTotalAkhir()`) |
 | 2 | Arvin Hizkia Wijaya | 263140707111083 | [@arvinhizkia244](https://github.com/arvinhizkia244) | Mengerjakan fitur Read (tampil semua data & detail per ID) serta fitur Search (pencarian kata kunci dan filter). | `lihatReservasi()`, `cariReservasi()`, `filterDataReservasi()` |
-| 3 | Angel Loveta | 263140707111086 | [@vetaa10](https://github.com/vetaa10) | Mengerjakan fitur Update
+| 3 | Angel Loveta | 263140707111086 | [@vetaa10](https://github.com/vetaa10) | Mengerjakan fitur Update (ubah data & hitung ulang tarif) serta fitur Delete (hapus data dengan konfirmasi y/n). | `ubahReservasi()`, `hapusReservasi()`, `cariIndexById()` |
+
+## Diagram Alur & Tampilan Program
+
+| No | Keterangan | Gambar |
+| :-: | :--- | :--- |
+| 1 | Program Utama (6 Menu) & Buat ID Unik | ![Program Utama dan Buat ID](screenshot/program-utama-buat-id.png) |
+| 2 | Tambah Reservasi (Create) & Lihat Reservasi (Read) | ![Tambah dan Lihat Reservasi](screenshot/tambah-lihat-reservasi.png) |
+| 3 | Ubah (Update), Hapus (Delete), & Cari Reservasi (Search) | ![Update Delete Cari](screenshot/update-delete-cari.png) |
