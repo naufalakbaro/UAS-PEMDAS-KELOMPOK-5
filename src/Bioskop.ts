@@ -924,12 +924,12 @@ while (berjalan) {
             break;
     }
 
-    // Jeda layar sebelum kembali membersihkan konsol ke menu utama
+    // Jeda layar: hanya lanjut jika pengguna menekan Enter tanpa mengetik karakter lain
     if (berjalan) {
         console.log("\nTekan Enter untuk kembali ke menu...");
         while (true) {
-            let tombol: string = readlineSync.keyIn("", { hideEchoBack: true, mask: "" });
-            if (tombol === "" || tombol === "\r" || tombol === "\n") {
+            let inputEnter: string = readlineSync.question("", { hideEchoBack: true, mask: "" });
+            if (inputEnter === "") {
                 break;
             }
         }
